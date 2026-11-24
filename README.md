@@ -61,7 +61,9 @@ notifications are shared. `text` and `element` use a plain HTTP fetch unless you
 <img src="docs/diff-visual.png" alt="A pixel diff with four changed regions boxed in magenta">
 
 Changed pixels are clustered into regions and boxed, so a 0.04% diff is still findable
-on a full-page screenshot. The numbered chips jump to each region.
+on a full-page screenshot. The numbered chips jump to each region. Elements under
+**Ignore elements** are painted over in flat grey before the screenshot, so a carousel or
+an ad slot never counts as a change.
 
 ## Adding a watch
 
@@ -214,8 +216,8 @@ advisory:
 ## Not built yet
 
 Semantic/LLM change summaries, multi-user and sharing, browser steps for multi-step
-logins (typing, beyond the clicks above), RSS/JSON watch types, and region-level
-ignore masks for visual mode.
+logins (typing, beyond the clicks above), RSS/JSON watch types, and drawn (not
+selector-based) ignore regions for visual mode.
 
 ## Licence
 
