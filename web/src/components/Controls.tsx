@@ -231,7 +231,6 @@ export function Controls({
             items={ignoreSelectors}
             placeholder=".ads, #carousel"
             onChange={(v) => onChange({ ignore_selectors: v })}
-            pickable
             onPick={onPickIgnore}
           />
         </Row>
@@ -458,13 +457,11 @@ function ListEditor({
   items,
   onChange,
   placeholder,
-  pickable = false,
   onPick,
 }: {
   items: string[]
   onChange: (v: string[]) => void
   placeholder: string
-  pickable?: boolean
   onPick?: () => void
 }) {
   const [draft, setDraft] = useState('')
@@ -493,11 +490,6 @@ function ListEditor({
         </div>
       ))}
       <div className="flex gap-1.5">
-        {pickable && (
-          <button type="button" className="btn shrink-0" onClick={onPick}>
-            Pick
-          </button>
-        )}
         <input
           className="field font-mono text-[12px]"
           value={draft}
@@ -508,6 +500,11 @@ function ListEditor({
         <button className="btn shrink-0" onClick={add} disabled={!draft.trim()}>
           Add
         </button>
+        {onPick && (
+          <button className="btn shrink-0" onClick={onPick} title="Pick an element on the page">
+            Pick
+          </button>
+        )}
       </div>
     </div>
   )

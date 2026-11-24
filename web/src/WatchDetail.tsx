@@ -307,9 +307,11 @@ export function WatchDetail() {
               case 'pre-capture':
                 await patch({ pre_capture_steps: [...parsePreCaptureSteps(data.pre_capture_steps), { type: 'click', selector: sel }] })
                 break
-              case 'ignore':
-                await patch({ ignore_selectors: [...parseList(data.ignore_selectors), sel] })
+              case 'ignore': {
+                const ignored = parseList(data.ignore_selectors)
+                if (!ignored.includes(sel)) await patch({ ignore_selectors: [...ignored, sel] })
                 break
+              }
             }
           }}
         />
