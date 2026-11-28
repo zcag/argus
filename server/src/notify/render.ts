@@ -20,6 +20,7 @@ export function buildMessage(
   facts: ChangeFacts,
   link: string,
   when: Date,
+  shown: VisualMode,
 ): Message {
   const subject = `${watch.name} — ${facts.headline}`
   const host = safeHost(watch.url)
@@ -37,7 +38,7 @@ export function buildMessage(
     .filter((l) => l !== undefined)
     .join('\n')
 
-  return { subject, text, emailHtml: email(watch, facts, link, host, when) }
+  return { subject, text, emailHtml: email(watch, facts, link, host, when, shown) }
 }
 
 function email(
@@ -46,6 +47,7 @@ function email(
   link: string,
   host: string,
   when: Date,
+  shown: VisualMode,
 ): string {
   const accent = '#c8134b'
   const addBg = '#e8f7f1'
@@ -78,25 +80,14 @@ function email(
     )
     .join('')
 
-  let imageHeader = ''
-  let visualImages = `<img src="cid:argusdiff-0" alt="${imageHeader}" style="display:block;width:100%;border:1px solid #e3e8ea;border-radius:6px;" />`
-  const visualMode = watch.visual_mode ?? VisualMode.OVERLAY
-  switch (visualMode) {
-    case VisualMode.SIDE:
-      imageHeader = 'Before/After.'
-      visualImages = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="width:50%;padding-right:4px;"><img src="cid:argusdiff-0" alt="Before" style="display:block;width:100%;border:1px solid #e3e8ea;border-radius:6px;" /></td><td style="width:50%;padding-left:4px;"><img src="cid:argusdiff-1" alt="After" style="display:block;width:100%;border:1px solid #e3e8ea;border-radius:6px;" /></td></tr></table>'
-      break
-    case VisualMode.AFTER:
-      imageHeader = 'Latest capture.'
-      break
-    case VisualMode.SWIPE:
-      // swipe unsupported in notifications, fallback to overlay
-    case VisualMode.OVERLAY:
-      imageHeader = 'Changed regions highlighted.'
-      break
-    default:
-      throw new Error(`Unhandled case: ${visualMode satisfies never}`)
-  }
+  const img = (n: number, alt: string) =>
+    `<img src="cid:argusdiff-${n}" alt="${alt}" style="display:block;width:100%;border:1px solid #e3e8ea;border-radius:6px;" />`
+  const imageHeader =
+    shown === VisualMode.SIDE ? 'Before / after' : shown === VisualMode.AFTER ? 'Latest capture' : 'Changed regions'
+  const visualImages =
+    shown === VisualMode.SIDE
+      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="width:50%;padding-right:4px;">${img(0, 'Before')}</td><td style="width:50%;padding-left:4px;">${img(1, 'After')}</td></tr></table>`
+      : img(0, shown === VisualMode.AFTER ? 'Latest capture' : 'Changed regions highlighted')
 
   return `<!doctype html>
 <html><body style="margin:0;padding:0;background:#f4f6f7;">

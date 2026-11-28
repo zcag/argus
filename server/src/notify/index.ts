@@ -24,15 +24,15 @@ export type ChangeEvent = {
 export async function notifyChange(ev: ChangeEvent) {
   const facts = describe(ev.summary as never, ev.changePct)
   const link = `${config.baseUrl}/w/${ev.watch.id}`
-  const msg = buildMessage(ev.watch, facts, link, new Date(), ev.watch.visual_mode)
-  const image = getNotificationImage(ev)
+  const { mode, images } = notificationImages(ev)
+  const msg = buildMessage(ev.watch, facts, link, new Date(), mode)
 
   const chosen = channelsFor(ev.watch.notify_channels)
   if (!chosen.length) return
 
   // One failing channel must not stop the others.
   const results = await Promise.allSettled(
-    chosen.map((c) => deliver(c, msg, facts, ev, image)),
+    chosen.map((c) => deliver(c, msg, facts, ev, images)),
   )
   results.forEach((r, i) => {
     if (r.status === 'rejected')
@@ -40,14 +40,15 @@ export async function notifyChange(ev: ChangeEvent) {
   })
 }
 
-function getNotificationImage(e: ChangeEvent): string[] {
-    if (e.watch.visual_mode === VisualMode.AFTER && e.shotPath) return [abs(e.shotPath)]
-    if (e.watch.visual_mode === VisualMode.SIDE && e.shotPath && e.prevShotPath) return [abs(e.prevShotPath), abs(e.shotPath)]
-    // default notification image is overlay
-    if (e.diffPath) return [abs(e.diffPath)]
-    // fallback to single image when overlay image is missing
-    if (e.shotPath) return [abs(e.shotPath)]
-    return []
+function notificationImages(ev: ChangeEvent): { mode: VisualMode; images: string[] } {
+  const { shotPath, prevShotPath, diffPath } = ev
+  const mode = ev.watch.visual_mode
+  if (mode === VisualMode.SIDE && shotPath && prevShotPath)
+    return { mode, images: [abs(prevShotPath), abs(shotPath)] }
+  if (mode === VisualMode.AFTER && shotPath) return { mode, images: [abs(shotPath)] }
+  if (diffPath) return { mode: VisualMode.OVERLAY, images: [abs(diffPath)] }
+  if (shotPath) return { mode: VisualMode.AFTER, images: [abs(shotPath)] }
+  return { mode: VisualMode.OVERLAY, images: [] }
 }
 
 async function deliver(
@@ -133,7 +134,7 @@ export async function sendTest(channel: ChannelId) {
     4.2,
   )
 
-  const msg = buildMessage(watch, facts, `${config.baseUrl}/`, new Date())
+  const msg = buildMessage(watch, facts, `${config.baseUrl}/`, new Date(), VisualMode.OVERLAY)
   msg.subject = `[test] ${msg.subject}`
   msg.text = `[test] ${msg.text}`
   await deliver(

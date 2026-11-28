@@ -308,7 +308,7 @@ export function Controls({
             className="field"
             disabled={watch.mode !== 'visual'}
             value={watch.visual_mode}
-            onChange={(e) => onChange({ visual_mode: e.target.value || null })}
+            onChange={(e) => onChange({ visual_mode: e.target.value as VisualMode })}
           >
             {VISUAL_MODES.filter((v) => v.id !== VisualMode.SWIPE).map((m) => (
               <option key={m.id} value={m.id}>
