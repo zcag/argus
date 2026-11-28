@@ -14,6 +14,7 @@ import { normalizeUrl } from './url.ts'
 import { redactedSettings, saveSettings, settings, unmask } from './settings.ts'
 import type { ChannelId } from './settings.ts'
 import { sendTest } from './notify/index.ts'
+import { VISUAL_MODES } from '../../shared/visual.ts'
 
 const WRITABLE = [
   'name',
@@ -43,7 +44,9 @@ const packed = (key: string, value: unknown) =>
     ? JSON.stringify(value)
     : bind(value)
 
-function stepsError(body: Record<string, unknown>): string | null {
+function writeError(body: Record<string, unknown>): string | null {
+  if ('visual_mode' in body && !VISUAL_MODES.some((m) => m.id === body.visual_mode))
+    return `visual_mode must be one of: ${VISUAL_MODES.map((m) => m.id).join(', ')}`
   if (!('pre_capture_steps' in body)) return null
   try {
     const steps = preCaptureSteps(body.pre_capture_steps)
@@ -93,8 +96,8 @@ export function routes(app: FastifyInstance) {
     const body = req.body as Record<string, unknown>
     if (!body?.url || typeof body.url !== 'string') return reply.code(400).send({ error: 'url required' })
     body.url = normalizeUrl(body.url)
-    const badSteps = stepsError(body)
-    if (badSteps) return reply.code(400).send({ error: badSteps })
+    const bad = writeError(body)
+    if (bad) return reply.code(400).send({ error: bad })
 
     let name = typeof body.name === 'string' && body.name.trim() ? body.name.trim() : ''
     if (!name) name = await deriveName(body.url)
@@ -118,8 +121,8 @@ export function routes(app: FastifyInstance) {
     const id = Number((req.params as { id: string }).id)
     if (!get('select id from watches where id=?', id)) return reply.code(404).send({ error: 'not found' })
     const body = (req.body ?? {}) as Record<string, unknown>
-    const badSteps = stepsError(body)
-    if (badSteps) return reply.code(400).send({ error: badSteps })
+    const bad = writeError(body)
+    if (bad) return reply.code(400).send({ error: bad })
 
     const sets: string[] = []
     const vals: unknown[] = []
