@@ -31,7 +31,7 @@ export function VisualCompare({
   boxes: Box[]
   sourceWidth: number
 }) {
-  const [mode, setMode] = useState<VisualMode>(getVisualMode(hasDiff, prevId, watchId))
+  const [mode, setMode] = useState<VisualMode>(() => getVisualMode(hasDiff, prevId, watchId))
   const [split, setSplit] = useState(50)
   const scrollRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
