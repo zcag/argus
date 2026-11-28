@@ -22,12 +22,14 @@ export function Controls({
   onChange,
   onPickSelector,
   onAddAction,
+  onPickIgnore,
 }: {
   watch: Watch
   suggestions: Suggestion[]
   onChange: (patch: Record<string, unknown>) => void
   onPickSelector: () => void
   onAddAction: () => void
+  onPickIgnore: () => void
 }) {
   const ignoreSelectors = parseList(watch.ignore_selectors)
   const ignoreRegex = parseList(watch.ignore_regex)
@@ -229,6 +231,7 @@ export function Controls({
             items={ignoreSelectors}
             placeholder=".ads, #carousel"
             onChange={(v) => onChange({ ignore_selectors: v })}
+            onPick={onPickIgnore}
           />
         </Row>
       </Section>
@@ -454,10 +457,12 @@ function ListEditor({
   items,
   onChange,
   placeholder,
+  onPick,
 }: {
   items: string[]
   onChange: (v: string[]) => void
   placeholder: string
+  onPick?: () => void
 }) {
   const [draft, setDraft] = useState('')
 
@@ -495,6 +500,11 @@ function ListEditor({
         <button className="btn shrink-0" onClick={add} disabled={!draft.trim()}>
           Add
         </button>
+        {onPick && (
+          <button className="btn shrink-0" onClick={onPick} title="Pick an element on the page">
+            Pick
+          </button>
+        )}
       </div>
     </div>
   )
