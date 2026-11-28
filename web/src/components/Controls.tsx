@@ -224,7 +224,7 @@ export function Controls({
             onChange={(v) => onChange({ ignore_regex: v })}
           />
         </Row>
-        <Row label="Ignore elements" hint="CSS selectors removed before comparing.">
+        <Row label="Ignore elements" hint="CSS selectors left out of the text and greyed out in screenshots.">
           <ListEditor
             items={ignoreSelectors}
             placeholder=".ads, #carousel"

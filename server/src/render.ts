@@ -1,11 +1,12 @@
 import { chromium, errors } from 'playwright-core'
-import type { Browser, Page } from 'playwright-core'
+import type { Browser, Locator, Page } from 'playwright-core'
 import { config } from './config.ts'
-import { preCaptureSteps } from './db.ts'
+import { jsonArray, preCaptureSteps } from './db.ts'
 import type { PreCaptureStep, Watch } from './db.ts'
 import type { Capture } from './capture.ts'
 
 const CLICK_TIMEOUT_MS = 5000
+const MASK_COLOR = '#808080'
 
 let browser: Browser | null = null
 let pending: Promise<Browser> | null = null
@@ -78,11 +79,27 @@ export async function renderPage(
       ...(watch.selector ? {} : { fullPage: true }),
       animations: 'disabled',
       caret: 'hide',
+      mask: await ignoreMask(page, watch.ignore_selectors),
+      maskColor: MASK_COLOR,
     })
     return { html, finalUrl, screenshot }
   } finally {
     await context.close().catch(() => {})
   }
+}
+
+async function ignoreMask(page: Page, raw: string | null): Promise<Locator[]> {
+  const mask: Locator[] = []
+  for (const selector of jsonArray(raw)) {
+    const locator = page.locator(selector)
+    try {
+      await locator.count()
+      mask.push(locator)
+    } catch {
+      console.warn(`[render] invalid ignore selector: ${selector}`)
+    }
+  }
+  return mask
 }
 
 async function runPreCaptureSteps(page: Page, raw: string | null) {
