@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { ComponentProps, Dispatch, ReactNode, SetStateAction } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, ago, host, humanInterval, shotUrl, until } from './api'
 import type { Watch } from './api'
@@ -131,19 +132,20 @@ export function Board() {
             )
           })}
 
-          <label className="ml-auto flex items-center gap-1.5 text-faint focus-within:text-dim">
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.5" />
-              <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-            <input
-              ref={searchRef}
-              className="w-36 border-0 bg-transparent py-1 font-mono text-[12px] text-ink placeholder:text-faint focus:outline-none"
-              placeholder="Filter by name  /"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
+          <SearchInput
+            ref={searchRef}
+            labelClassName="ml-auto"
+            className="w-36"
+            icon={
+              <>
+                <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.5" />
+                <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </>
+            }
+            placeholder="Filter by name  /"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </div>
       </header>
 
@@ -175,6 +177,24 @@ export function Board() {
   )
 }
 
+function SearchInput({
+  icon,
+  labelClassName = '',
+  className = '',
+  ...inputProps
+}: ComponentProps<'input'> & { icon: ReactNode; labelClassName?: string }) {
+  return (
+    <label className={`flex items-center gap-1.5 text-faint focus-within:text-dim ${labelClassName}`}>
+      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none" aria-hidden="true">
+        {icon}
+      </svg>
+      <input
+        {...inputProps}
+        className={`border-0 bg-transparent py-1 font-mono text-[12px] text-ink placeholder:text-faint focus:outline-none ${className}`}
+      />
+    </label>
+  )
+}
 function Card({
   watch,
   busy,
