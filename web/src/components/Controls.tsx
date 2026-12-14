@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api, humanInterval, parseList, parsePreCaptureSteps } from '../api'
 import type { ChannelId, Suggestion, Watch, WatchMode } from '../api'
 import { ModeGlyph, MODE_LABEL, MODE_BLURB } from './ModeGlyph'
+import { SuggestionList, filterSuggestions, useSuggestionMenu } from './SuggestionList'
 import { VISUAL_MODES, VisualMode } from '../../../shared/visual'
 
 const MODES: WatchMode[] = ['text', 'element', 'visual']
@@ -35,6 +36,7 @@ export function Controls({
   const ignoreSelectors = parseList(watch.ignore_selectors)
   const ignoreRegex = parseList(watch.ignore_regex)
   const actions = parsePreCaptureSteps(watch.pre_capture_steps)
+  const tags = parseList(watch.tags)
 
   const [enabled, setEnabled] = useState<ChannelId[]>([])
   useEffect(() => {
@@ -48,6 +50,11 @@ export function Controls({
       .catch(() => {})
   }, [])
 
+  const [tagSuggestions, setTagSuggestions] = useState<string[]>([])
+  useEffect(() => {
+    api.tags().then(setTagSuggestions).catch(() => {})
+  }, [])
+
   // No explicit selection means every enabled channel, which is what a new watch wants.
   const stored = parseList(watch.notify_channels)
   const picked = stored.length ? (stored as ChannelId[]) : enabled
@@ -57,6 +64,14 @@ export function Controls({
       <Section title="Target">
         <Row label="Name">
           <Text value={watch.name} onCommit={(v) => onChange({ name: v })} />
+        </Row>
+        <Row label="Tags">
+          <ListEditor
+            items={tags}
+            placeholder="e.g. jobs"
+            onChange={(v) => onChange({ tags: v })}
+            suggestions={tagSuggestions}
+          />
         </Row>
         <Row label="URL">
           <Text value={watch.url} mono onCommit={(v) => onChange({ url: v })} />
