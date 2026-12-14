@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentProps, Dispatch, ReactNode, SetStateAction } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, ago, host, humanInterval, shotUrl, until } from './api'
+import { api, ago, host, humanInterval, parseList, shotUrl, until } from './api'
 import type { Watch } from './api'
 import { VigilStrip, parseTicks } from './components/VigilStrip'
 import { ModeGlyph, MODE_LABEL } from './components/ModeGlyph'
 import { Lockup, Mark } from './components/Mark'
+import { SuggestionList, filterSuggestions, useSuggestionMenu } from './components/SuggestionList'
 
 type Filter = 'all' | 'changed' | 'quiet' | 'failing' | 'paused'
 
@@ -19,6 +20,8 @@ const FILTERS: { id: Filter; label: string }[] = [
 
 const DAY = 86_400_000
 
+let lastSelectedTags: string[] = []
+
 const matches = (w: Watch, f: Filter) => {
   if (f === 'all') return true
   if (f === 'paused') return !w.enabled
@@ -30,10 +33,19 @@ const matches = (w: Watch, f: Filter) => {
 export function Board() {
   const [watches, setWatches] = useState<Watch[] | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
+  const [selectedTags, setSelectedTags] = useState(lastSelectedTags)
   const [query, setQuery] = useState('')
   const [busy, setBusy] = useState<number | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
+
+  const { tags, tagsByWatch } = useMemo(() => {
+    const tagsByWatch = new Map(
+      (watches ?? []).map((w) => [w.id, parseList(w.tags).filter((tag) => typeof tag === 'string')]),
+    )
+    const tags = [...new Set(Array.from(tagsByWatch.values()).flat())]
+    return { tags, tagsByWatch }
+  }, [watches])
 
   const load = () => api.watches().then(setWatches).catch(() => {})
 
@@ -42,6 +54,10 @@ export function Board() {
     const t = setInterval(load, 10_000)
     return () => clearInterval(t)
   }, [])
+
+  useEffect(() => {
+    lastSelectedTags = selectedTags
+  }, [selectedTags])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -64,8 +80,12 @@ export function Board() {
     const q = query.trim().toLowerCase()
     return (watches ?? [])
       .filter((w) => matches(w, filter))
+      .filter((w) => {
+        const watchTags = tagsByWatch.get(w.id)
+        return selectedTags.every((tag) => watchTags?.includes(tag))
+      })
       .filter((w) => !q || w.name.toLowerCase().includes(q) || w.url.toLowerCase().includes(q))
-  }, [watches, filter, query])
+  }, [watches, filter, selectedTags, tagsByWatch, query])
 
   const changedToday = (watches ?? []).filter((w) => matches(w, 'changed')).length
   const failing = (watches ?? []).filter((w) => w.last_status === 'error').length
@@ -146,6 +166,11 @@ export function Board() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
+          <TagSearch
+            tags={tags}
+            selectedTags={selectedTags}
+            setSelectedTags={setSelectedTags}
+          />
         </div>
       </header>
 
@@ -195,6 +220,100 @@ function SearchInput({
     </label>
   )
 }
+
+function TagSearch({
+  tags,
+  selectedTags,
+  setSelectedTags,
+}: {
+  tags: string[]
+  selectedTags: string[]
+  setSelectedTags: Dispatch<SetStateAction<string[]>>
+}) {
+  const [tagInput, setTagInput] = useState('')
+  const tagDropdownRef = useRef<HTMLDivElement>(null)
+  const tagMenu = useSuggestionMenu()
+  const tagSuggestions = tagMenu.isOpen ? filterSuggestions(tags, selectedTags, tagInput) : []
+
+  const selectTag = (tag: string | null) => {
+    setSelectedTags((current) => {
+      if (tag === null) return []
+      return current.includes(tag) ? current : [...current, tag]
+    })
+    setTagInput('')
+    tagMenu.close()
+  }
+
+  return (
+    <div
+      className="flex min-w-0 max-w-full flex-wrap items-center gap-1"
+      onKeyDown={(e) => tagMenu.onKeyDown(e, tagDropdownRef.current)}
+      onBlur={tagMenu.onBlur}
+    >
+      <div className="relative w-36">
+        <SearchInput
+          icon={
+            <>
+              <path
+                d="M2 2.5h5.2L14 9.3 9.3 14 2 6.7V2.5Z"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinejoin="round"
+              />
+              <circle cx="5.2" cy="5.2" r=".8" fill="currentColor" />
+            </>
+          }
+          {...tagMenu.inputProps}
+          aria-label="Filter by tag"
+          className="min-w-0 flex-1"
+          placeholder="Filter by tag"
+          value={tagInput}
+          onChange={(e) => {
+            setTagInput(e.target.value)
+            tagMenu.open()
+            tagDropdownRef.current?.querySelector('ul')?.scrollTo({ top: 0 })
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.repeat && !e.nativeEvent.isComposing && tagSuggestions.length === 1) {
+              e.preventDefault()
+              selectTag(tagSuggestions[0])
+            }
+          }}
+        />
+        {tagMenu.isOpen && (
+          <div ref={tagDropdownRef} className="panel absolute top-full left-0 z-30 mt-1 w-full p-1 shadow-lg">
+            <button
+              type="button"
+              aria-pressed={selectedTags.length === 0}
+              className="btn-ghost btn w-full px-2 py-1.5 font-mono text-[12px] focus:bg-raised focus:text-ink focus-visible:-outline-offset-2 aria-pressed:bg-raised aria-pressed:text-ink"
+              onClick={() => selectTag(null)}
+            >
+              All tags
+            </button>
+            <SuggestionList options={tagSuggestions} onSelect={selectTag} compact />
+            {tags.length === 0 && <p className="px-2 py-1.5 font-mono text-[11px] text-faint">No tags yet</p>}
+          </div>
+        )}
+      </div>
+      {selectedTags.map((tag) => (
+        <button
+          key={tag}
+          type="button"
+          aria-label={`Remove tag ${tag}`}
+          className="chip max-w-full border border-change/50 bg-change/12 text-change-ink hover:bg-change/20"
+          onClick={() => {
+            setSelectedTags((current) => current.filter((item) => item !== tag))
+            tagMenu.focusInput()
+          }}
+        >
+          <span className="truncate">{tag}</span>
+          <span aria-hidden="true">✕</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function Card({
   watch,
   busy,
