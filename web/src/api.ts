@@ -124,6 +124,7 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
 export const api = {
   watches: () => req<Watch[]>('/api/watches'),
   watch: (id: number) => req<WatchDetail>(`/api/watches/${id}`),
+  tags: () => req<string[]>('/api/watches/tags'),
   create: (body: Record<string, unknown>) =>
     req<Watch>('/api/watches', { method: 'POST', body: JSON.stringify(body) }),
   update: (id: number, body: Record<string, unknown>) =>

@@ -158,6 +158,16 @@ export function routes(app: FastifyInstance) {
     return check
   })
 
+  app.get('/api/watches/tags', () => {
+    const rows = all<{ tag: string }>(`
+      select distinct tag.value as tag
+      from watches as w
+      cross join json_each(case when json_valid(w.tags) then w.tags end) as tag
+      where tag.type = 'text' and typeof(tag.key) = 'integer'
+    `)
+    return rows.map((row) => row.tag)
+  })
+
   app.get('/api/checks/:id', (req, reply) => {
     const id = Number((req.params as { id: string }).id)
     const check = get<Check>('select * from checks where id=?', id)
