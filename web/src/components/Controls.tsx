@@ -473,13 +473,17 @@ function ListEditor({
   onChange,
   placeholder,
   onPick,
+  suggestions,
 }: {
   items: string[]
   onChange: (v: string[]) => void
   placeholder: string
   onPick?: () => void
+  suggestions?: string[]
 }) {
   const [draft, setDraft] = useState('')
+  const suggestionMenu = useSuggestionMenu()
+  const matches = suggestions ? filterSuggestions(suggestions, items, draft) : []
 
   const add = () => {
     const v = draft.trim()
@@ -504,13 +508,35 @@ function ListEditor({
           </button>
         </div>
       ))}
-      <div className="flex gap-1.5">
+      <div
+        className="relative flex gap-1.5"
+        onBlur={suggestionMenu.onBlur}
+        onKeyDown={(e) => {
+          if (!matches.length) return
+          const list = e.currentTarget.querySelector('ul')
+          if (e.key === 'Escape' || e.target === suggestionMenu.inputProps.ref.current || (e.target instanceof Node && list?.contains(e.target))) {
+            suggestionMenu.onKeyDown(e, list)
+          }
+        }}
+      >
         <input
+          {...(suggestions && suggestionMenu.inputProps)}
           className="field font-mono text-[12px]"
           value={draft}
           placeholder={placeholder}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            setDraft(e.target.value)
+            if (suggestions) suggestionMenu.open()
+          }}
           onKeyDown={(e) => e.key === 'Enter' && add()}
+        />
+        <SuggestionList
+          options={suggestionMenu.isOpen ? matches : []}
+          className="panel absolute inset-x-0 top-full z-30 mt-1 p-1 shadow-lg"
+          onSelect={(item) => {
+            setDraft(item)
+            suggestionMenu.close()
+          }}
         />
         <button className="btn shrink-0" onClick={add} disabled={!draft.trim()}>
           Add
