@@ -37,6 +37,7 @@ export type Watch = {
   created_at: number
   pre_capture_steps: string | null
   visual_mode: VisualMode
+  tags: string | null
 }
 
 export type Check = {
@@ -107,6 +108,7 @@ const migrations = [
   `,
   `alter table watches add column pre_capture_steps text;`,
   `alter table watches add column visual_mode text not null default '${VisualMode.OVERLAY}';`,
+  `alter table watches add column tags text;`,
 ]
 
 mkdirSync(dirname(config.dbPath), { recursive: true })

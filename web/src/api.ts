@@ -57,6 +57,7 @@ export type Watch = {
   running?: boolean
   pre_capture_steps: string | null
   visual_mode?: VisualMode
+  tags: string | null
 }
 
 export type Check = {
