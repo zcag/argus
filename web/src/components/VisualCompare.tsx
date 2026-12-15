@@ -5,17 +5,6 @@ import { VISUAL_MODES, VisualMode } from '../../../shared/visual'
 
 const VISUAL_MODE_KEY = 'argus:visual-mode-'
 
-function getVisualMode(hasDiff: boolean, prevId: number | null, watchId: number): VisualMode {
-  const stored = window.localStorage.getItem(VISUAL_MODE_KEY + watchId)
-  const match = VISUAL_MODES.find(
-    (mode) =>
-      mode.id === stored &&
-      (prevId !== null || !mode.needsPrev) &&
-      (hasDiff || mode.id !== VisualMode.OVERLAY),
-  )
-  return match?.id ?? (hasDiff ? VisualMode.OVERLAY : VisualMode.AFTER)
-}
-
 export function VisualCompare({
   watchId,
   checkId,
@@ -31,7 +20,16 @@ export function VisualCompare({
   boxes: Box[]
   sourceWidth: number
 }) {
-  const [mode, setMode] = useState<VisualMode>(() => getVisualMode(hasDiff, prevId, watchId))
+  const storageKey = VISUAL_MODE_KEY + watchId
+  const [preferredMode, setPreferredMode] = useState(() => window.localStorage.getItem(storageKey))
+  const availableModes = VISUAL_MODES.filter(
+    ({ id, needsPrev }) =>
+      (!needsPrev || prevId !== null) &&
+      (hasDiff || (id !== VisualMode.OVERLAY && id !== VisualMode.COMBINED_OVERLAY_AFTER)),
+  )
+  const mode =
+    availableModes.find(({ id }) => id === preferredMode)?.id ??
+    (hasDiff ? VisualMode.OVERLAY : VisualMode.AFTER)
   const [split, setSplit] = useState(50)
   const scrollRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
@@ -54,23 +52,21 @@ export function VisualCompare({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2">
-        <div className="flex rounded-md border border-line bg-ground p-0.5">
-          {VISUAL_MODES.filter((m) => (m.needsPrev ? prevId : true))
-            .filter((m) => (m.id === VisualMode.OVERLAY ? hasDiff : true))
-            .map((m) => (
-              <button
-                key={m.id}
-                onClick={() => {
-                  setMode(m.id)
-                  window.localStorage.setItem(VISUAL_MODE_KEY + watchId, m.id)
-                }}
-                className={`rounded px-2.5 py-1 text-xs transition-colors ${
-                  mode === m.id ? 'bg-raised text-ink' : 'text-dim hover:text-ink'
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
+        <div className="flex flex-wrap rounded-md border border-line bg-ground p-0.5">
+          {availableModes.map((m) => (
+            <button
+              key={m.id}
+              onClick={() => {
+                setPreferredMode(m.id)
+                window.localStorage.setItem(storageKey, m.id)
+              }}
+              className={`rounded px-2.5 py-1 text-xs transition-colors ${
+                mode === m.id ? 'bg-raised text-ink' : 'text-dim hover:text-ink'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
         </div>
 
         {boxes.length > 0 && (
@@ -97,6 +93,13 @@ export function VisualCompare({
           <div className="grid grid-cols-2 gap-3">
             <Framed label="Before" src={shotUrl(prevId)} />
             <Framed label="After" src={shotUrl(checkId)} />
+          </div>
+        ) : mode === VisualMode.COMBINED_OVERLAY_AFTER ? (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div ref={frameRef}>
+              <Framed label="Overlay" src={diffUrl(checkId)} />
+            </div>
+            <Framed label="Latest capture" src={shotUrl(checkId)} />
           </div>
         ) : mode === VisualMode.SWIPE && prevId ? (
           <div
