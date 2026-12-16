@@ -46,6 +46,7 @@ function notificationImages(ev: ChangeEvent): { mode: VisualMode; images: string
   if (mode === VisualMode.SIDE && shotPath && prevShotPath)
     return { mode, images: [abs(prevShotPath), abs(shotPath)] }
   if (mode === VisualMode.AFTER && shotPath) return { mode, images: [abs(shotPath)] }
+  if (mode === VisualMode.COMBINED_OVERLAY_AFTER && diffPath && shotPath) return { mode: VisualMode.COMBINED_OVERLAY_AFTER, images: [abs(diffPath), abs(shotPath)] }
   if (diffPath) return { mode: VisualMode.OVERLAY, images: [abs(diffPath)] }
   if (shotPath) return { mode: VisualMode.AFTER, images: [abs(shotPath)] }
   return { mode: VisualMode.OVERLAY, images: [] }

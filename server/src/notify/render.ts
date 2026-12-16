@@ -82,12 +82,30 @@ function email(
 
   const img = (n: number, alt: string) =>
     `<img src="cid:argusdiff-${n}" alt="${alt}" style="display:block;width:100%;border:1px solid #e3e8ea;border-radius:6px;" />`
-  const imageHeader =
-    shown === VisualMode.SIDE ? 'Before / after' : shown === VisualMode.AFTER ? 'Latest capture' : 'Changed regions'
-  const visualImages =
-    shown === VisualMode.SIDE
-      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="width:50%;padding-right:4px;">${img(0, 'Before')}</td><td style="width:50%;padding-left:4px;">${img(1, 'After')}</td></tr></table>`
-      : img(0, shown === VisualMode.AFTER ? 'Latest capture' : 'Changed regions highlighted')
+  let imageHeader: string
+  let visualImages: string
+  switch (shown) {
+    case VisualMode.SIDE:
+      imageHeader = 'Before / After'
+      visualImages = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr><td>${img(0, 'Before')}</td></tr>
+      <tr><td style="padding-top:8px;">${img(1, 'After')}</td></tr></table>`
+      break
+    case VisualMode.AFTER:
+      imageHeader = 'Latest capture'
+      visualImages = img(0, 'Latest capture')
+      break
+    case VisualMode.COMBINED_OVERLAY_AFTER:
+      imageHeader = 'Overlay &amp; Latest capture'
+      visualImages = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr><td>${img(0, 'Changed regions highlighted')}</td></tr>
+        <tr><td style="padding-top:8px;">${img(1, 'Latest capture')}</td></tr>
+      </table>`
+      break
+    default:
+      imageHeader = 'Changed regions'
+      visualImages = img(0, 'Changed regions highlighted')
+  }
 
   return `<!doctype html>
 <html><body style="margin:0;padding:0;background:#f4f6f7;">
