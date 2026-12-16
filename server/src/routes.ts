@@ -34,11 +34,12 @@ const WRITABLE = [
   'wait_ms',
   'pre_capture_steps',
   'visual_mode',
+  'tags',
 ] as const
 
 /** Arrays/objects arrive as JSON values from the UI but are stored as text. */
 const packed = (key: string, value: unknown) =>
-  ['ignore_selectors', 'ignore_regex', 'headers', 'notify_channels', 'pre_capture_steps'].includes(key) &&
+  ['ignore_selectors', 'ignore_regex', 'headers', 'notify_channels', 'pre_capture_steps', 'tags'].includes(key) &&
   value !== null &&
   typeof value === 'object'
     ? JSON.stringify(value)
@@ -155,6 +156,16 @@ export function routes(app: FastifyInstance) {
     const check = await checkNow(id)
     if (!check) return reply.code(409).send({ error: 'already running or missing' })
     return check
+  })
+
+  app.get('/api/watches/tags', () => {
+    const rows = all<{ tag: string }>(`
+      select distinct tag.value as tag
+      from watches as w
+      cross join json_each(case when json_valid(w.tags) then w.tags end) as tag
+      where tag.type = 'text' and typeof(tag.key) = 'integer'
+    `)
+    return rows.map((row) => row.tag)
   })
 
   app.get('/api/checks/:id', (req, reply) => {
